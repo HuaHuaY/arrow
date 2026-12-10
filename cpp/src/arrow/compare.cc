@@ -682,8 +682,13 @@ class RangeDataEqualsImpl {
       result_ = compare_runs(0, range_length_);
       return;
     }
-    internal::SetBitRunReader reader(left_null_bitmap, left_.offset + left_start_idx_,
-                                     range_length_);
+    const int64_t bit_offset = left_.offset + left_start_idx_;
+    if (range_length_ == 1) {
+      // Dense unions compare one child value at a time. Compare() checked validity.
+      result_ = !bit_util::GetBit(left_null_bitmap, bit_offset) || compare_runs(0, 1);
+      return;
+    }
+    internal::SetBitRunReader reader(left_null_bitmap, bit_offset, range_length_);
     while (true) {
       const auto run = reader.NextRun();
       if (run.length == 0) {
